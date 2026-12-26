@@ -185,6 +185,7 @@ function Dashboard() {
                   onSelectActivity={selectActivity}
                 />
                 <ActivityLog
+                  allActivities={activities}
                   activities={filtered}
                   years={years}
                   year={year}
