@@ -1,3 +1,12 @@
+import {
+  shared,
+  trackable,
+  startDate,
+  models,
+  parseShoes,
+  totals,
+  type Shoes,
+} from './shoes';
 import { useState, useMemo } from 'react';
 import type { Activity, SportFilter } from '../types';
 import { formatDuration, formatPace } from '../hooks/useActivities';
@@ -5,7 +14,16 @@ import { useLocale } from '../hooks/useLocale';
 import ReportActionMenu from '@/features/ayuReports/ReportActionMenu';
 import { useReportManifest } from '@/features/ayuReports/useReportManifest';
 
+const storageKey = 'ayu.running.shoes.v1';
+function loadShoes(): Shoes | null {
+  try {
+    return parseShoes(localStorage.getItem(storageKey) ?? '{}');
+  } catch {
+    return null;
+  }
+}
 interface ActivityLogProps {
+  allActivities: Activity[];
   activities: Activity[];
   years: number[];
   year: number | null;
@@ -27,6 +45,7 @@ function typeIcon(type: string): string {
 }
 
 export function ActivityLog({
+  allActivities,
   activities,
   years,
   year,
@@ -36,11 +55,26 @@ export function ActivityLog({
 }: ActivityLogProps) {
   const { t, locale } = useLocale();
   const { reports } = useReportManifest();
+  const zh = locale === 'zh';
+  const [local, setLocal] = useState(loadShoes);
+  const shoes = useMemo(() => ({ ...shared, ...local }), [local]);
+  const [shoe, setShoe] = useState('');
+  function save(next: Shoes) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setLocal(next);
+      if (shoe) setPage(0);
+    } catch {
+      alert(zh ? '浏览器未能保存标注' : 'Storage unavailable');
+    }
+  }
   const [page, setPage] = useState(0);
   const [distFilter, setDistFilter] = useState<DistanceFilter>('all');
 
   const sorted = useMemo(() => {
     const filtered = activities.filter((a) => {
+      if (shoe && (!trackable(a) || (shoes[a.run_id] || 'unknown') !== shoe))
+        return false;
       const km = a.distance / 1000;
       switch (distFilter) {
         case '10':
@@ -58,7 +92,7 @@ export function ActivityLog({
         new Date(b.start_date_local).getTime() -
         new Date(a.start_date_local).getTime()
     );
-  }, [activities, distFilter]);
+  }, [activities, distFilter, shoe, shoes]);
   const selectedId = selectedActivity?.run_id;
   const [previousSelection, setPreviousSelection] = useState(selectedId);
   const [previousSorted, setPreviousSorted] = useState(sorted);
@@ -96,6 +130,114 @@ export function ActivityLog({
         </span>
       </div>
 
+      <details className="mb-4 rounded-xl border border-[var(--color-border)] p-3 text-sm">
+        <summary className="cursor-pointer font-bold">
+          {zh ? '我的跑鞋' : 'My shoes'}{' '}
+          {shoe &&
+            ' · ' +
+              (shoe === 'unknown' ? (zh ? '未标注' : 'Unassigned') : shoe)}
+        </summary>
+        {local === null ? (
+          <p>
+            {zh ? '无法读取本机标注，已暂停写入' : 'Local storage unavailable'}
+          </p>
+        ) : (
+          <>
+            <p className="my-2 text-[var(--color-muted)]">
+              {zh
+                ? '从 ' +
+                  startDate +
+                  ' 起按活动计次，里程含已录入的历史累计。点击鞋名筛选。网页改动仅保存在本机，导出后可交给助教合并。'
+                : 'Since ' +
+                  startDate +
+                  ' · distance includes prior mileage. Browser edits stay local. Export for merging.'}
+            </p>
+            {totals(allActivities, shoes).map(({ name, count, km, prior }) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={shoe === name}
+                className="flex w-full justify-between gap-2 py-2 text-left aria-pressed:underline"
+                onClick={() => {
+                  setShoe(shoe === name ? '' : name);
+                  setPage(0);
+                }}
+              >
+                <span>
+                  {name}
+                  {prior > 0 && (
+                    <small className="block">
+                      {zh ? '含历史 ' : 'Includes '}
+                      {prior.toFixed(2)} km
+                    </small>
+                  )}
+                </span>
+                <span>
+                  {count}
+                  {zh ? ' 次' : ' runs'} · {km.toFixed(2)} km
+                </span>
+              </button>
+            ))}
+            <div className="flex flex-wrap gap-4 py-2">
+              <button
+                onClick={() => {
+                  setShoe('');
+                  setPage(0);
+                }}
+              >
+                {zh ? '全部' : 'All'}
+              </button>
+              <button
+                onClick={() => {
+                  setShoe('unknown');
+                  setPage(0);
+                }}
+              >
+                {zh ? '未标注' : 'Unassigned'}
+              </button>
+              <a
+                download="ayu-shoes.json"
+                href={
+                  'data:application/json;charset=utf-8,' +
+                  encodeURIComponent(JSON.stringify(local))
+                }
+              >
+                {zh ? '导出本机标注' : 'Export local edits'}
+              </a>
+              <label className="cursor-pointer">
+                {zh ? '导入合并' : 'Import'}
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    try {
+                      const incoming = parseShoes(await file.text());
+                      const current = loadShoes();
+                      if (!current) throw Error();
+                      if (
+                        Object.keys(incoming).some(
+                          (id) => current[id] && current[id] !== incoming[id]
+                        ) &&
+                        !confirm(
+                          zh ? '覆盖冲突的标注？' : 'Overwrite conflicts?'
+                        )
+                      )
+                        return;
+                      save({ ...current, ...incoming });
+                    } catch {
+                      alert(zh ? '导入失败，请检查备份文件' : 'Import failed');
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </>
+        )}
+      </details>
       {/* Year tabs */}
       <div
         role="group"
@@ -225,7 +367,55 @@ export function ActivityLog({
                     {typeIcon(a.type)} {a.type}
                   </span>
                 </td>
-                <td className="py-3">{a.name || t('run')}</td>
+                <td className="py-3">
+                  {a.name || t('run')}
+                  {trackable(a) && (
+                    <select
+                      className="block max-w-36 bg-[var(--color-card)] text-xs text-[var(--color-muted)]"
+                      aria-label={
+                        (zh ? '跑鞋 ' : 'Shoes ') + a.start_date_local
+                      }
+                      disabled={local === null}
+                      value={shoes[a.run_id] ?? ''}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      onChange={(e) => {
+                        const next = loadShoes();
+                        if (!next) {
+                          setLocal(null);
+                          return;
+                        }
+                        if (e.target.value !== (shared[a.run_id] ?? ''))
+                          next[a.run_id] = e.target.value;
+                        else delete next[a.run_id];
+                        save(next);
+                      }}
+                    >
+                      <option value="">
+                        {zh ? '选择跑鞋' : 'Select shoes'}
+                      </option>
+                      {models.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  )}
+                  {trackable(a) && local && a.run_id in local && (
+                    <button
+                      className="block text-xs underline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const next = loadShoes();
+                        if (next) {
+                          delete next[a.run_id];
+                          save(next);
+                        }
+                      }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      {zh ? '本机修改 · 撤销' : 'Undo local edit'}
+                    </button>
+                  )}
+                </td>
                 <td className="py-3 font-mono font-medium">
                   {(a.distance / 1000).toFixed(1)}
                   <span className="ml-1 text-xs font-normal text-[var(--color-muted)]">

@@ -3,7 +3,7 @@ name: Run Data Sync
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '17 0 * * *'
   push:
     branches:
       - master
@@ -43,8 +43,14 @@ env:
   GENERATE_MONTH_OF_LIFE: true # If you want to generate the month of life, set it to `true`
   BIRTHDAY_MONTH: 1985-11 # If you want to generate the month of life, set it to your birthday month, format is YYYY-MM
 
+concurrency:
+  group: running-page-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
+    permissions:
+      contents: write
     name: Sync
     runs-on: ubuntu-latest
     outputs:
@@ -107,8 +113,13 @@ jobs:
 
       - name: Run sync Coros script
         if: env.RUN_TYPE == 'coros'
+        env:
+          COROS_ACCOUNT: ${{ secrets.COROS_ACCOUNT }}
+          COROS_PASSWORD: ${{ secrets.COROS_PASSWORD }}
         run: |
-          python run_page/coros_sync.py ${{ secrets.COROS_ACCOUNT }} ${{ secrets.COROS_PASSWORD }}
+          : "${COROS_ACCOUNT:?Missing COROS_ACCOUNT}" "${COROS_PASSWORD:?Missing COROS_PASSWORD}"
+          python run_page/coros_sync.py "$COROS_ACCOUNT" "$COROS_PASSWORD"
+          python run_page/check_sync.py
         # If you only want to sync 'type running' add args --only-run, default script is to sync all data (rides , swims, strengths trains, hikes, runs, etc.).
         # python run_page/coros_sync.py ${{ secrets.COROS_ACCOUNT }} ${{ secrets.COROS_PASSWORD }} --only-run
 
@@ -247,8 +258,12 @@ jobs:
           git config --local user.email 'action@github.com'
           git config --local user.name 'GitHub Action'
           git add .
-          git commit -m 'update new runs' || echo 'nothing to commit'
-          git push || echo 'nothing to push'
+          if git diff --cached --quiet; then
+            echo 'No activity changes'
+          else
+            git commit -m 'update new runs'
+            git push
+          fi
 
       - name: Set Output
         id: set_output
@@ -262,6 +277,10 @@ jobs:
           echo "BUILD_GH_PAGES=$BUILD_GH_PAGES" >> "$GITHUB_OUTPUT"
 
   publish_github_pages:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     if: needs.sync.result == 'success' && needs.sync.outputs.BUILD_GH_PAGES == 'true'
     name: Build and publish Github Pages
     uses: ./.github/workflows/gh-pages.yml
