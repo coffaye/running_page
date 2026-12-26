@@ -80,8 +80,11 @@ class Coros:
         while True:
             url = f"{COROS_URL_DICT.get('ACTIVITY_LIST')}?&modeList={mode_list_str}&pageNumber={page_number}&size=20"
             response = await self.req.get(url)
+            response.raise_for_status()
             data = response.json()
-            activities = data.get("data", {}).get("dataList", None)
+            activities = (data.get("data") or {}).get("dataList")
+            if not isinstance(activities, list) or (page_number == 1 and not activities):
+                raise RuntimeError(f"Invalid COROS activity list on page {page_number}")
             if not activities:
                 break
             for activity in activities:
@@ -157,7 +160,7 @@ async def download_and_generate(account, password, only_run, file_type):
     coros = Coros(account, password)
     await coros.init()
     activity_infos = await coros.fetch_activity_ids_types(only_run=only_run)
-    activity_ids = [i[0] for i in activity_infos]
+    activity_ids = [str(i[0]) for i in activity_infos]
     activity_types = [i[1] for i in activity_infos]
     activity_id_type_dict = dict(zip(activity_ids, activity_types))
     print("activity_ids: ", len(activity_ids))
