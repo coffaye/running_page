@@ -3,6 +3,7 @@ import {
   trackable,
   startDate,
   models,
+  retired,
   parseShoes,
   totals,
   type Shoes,
@@ -152,32 +153,53 @@ export function ActivityLog({
                   startDate +
                   ' · distance includes prior mileage. Browser edits stay local. Export for merging.'}
             </p>
-            {totals(allActivities, shoes).map(({ name, count, km, prior }) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={shoe === name}
-                className="flex w-full justify-between gap-2 py-2 text-left aria-pressed:underline"
-                onClick={() => {
-                  setShoe(shoe === name ? '' : name);
-                  setPage(0);
-                }}
-              >
-                <span>
-                  {name}
-                  {prior > 0 && (
-                    <small className="block">
-                      {zh ? '含历史 ' : 'Includes '}
-                      {prior.toFixed(2)} km
-                    </small>
-                  )}
-                </span>
-                <span>
-                  {count}
-                  {zh ? ' 次' : ' runs'} · {km.toFixed(2)} km
-                </span>
-              </button>
-            ))}
+            <p className="mb-2 font-bold">
+              {zh ? '在用' : 'Active'} · {models.length}
+            </p>
+            <div className="max-h-80 overflow-y-auto">
+              {totals(allActivities, shoes).map(
+                ({ name, count, km, prior }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={shoe === name}
+                    className="flex w-full justify-between gap-2 py-2 text-left aria-pressed:underline"
+                    onClick={() => {
+                      setShoe(shoe === name ? '' : name);
+                      setPage(0);
+                    }}
+                  >
+                    <span>
+                      {name}
+                      {prior > 0 && (
+                        <small className="block">
+                          {zh ? '含历史 ' : 'Includes '}
+                          {prior.toFixed(2)} km
+                        </small>
+                      )}
+                    </span>
+                    <span>
+                      {count}
+                      {zh ? ' 次' : ' runs'} · {km.toFixed(2)} km
+                    </span>
+                  </button>
+                )
+              )}
+            </div>
+            <details className="my-3">
+              <summary className="cursor-pointer">
+                {zh ? '已停用' : 'Retired'} · {retired.length} ·{' '}
+                {retired.reduce((sum, [, km]) => sum + km, 0).toFixed(2)} km
+              </summary>
+              <div className="max-h-64 overflow-y-auto">
+                {retired.map(([name, km]) => (
+                  <div className="flex justify-between gap-2 py-1" key={name}>
+                    <span>{name}</span>
+                    <span>{km.toFixed(2)} km</span>
+                  </div>
+                ))}
+              </div>
+            </details>
             <div className="flex flex-wrap gap-4 py-2">
               <button
                 onClick={() => {

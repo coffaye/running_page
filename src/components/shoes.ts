@@ -5,13 +5,8 @@ export const startDate = book.startDate;
 export function trackable(a: Activity) {
   return a.type === 'Run' && a.start_date_local.slice(0, 10) >= startDate;
 }
-export const models = [
-  'Adidas Adios 9',
-  'Adidas Takumi Sen 11',
-  '中乔轻鸿 FREE',
-  '迪卡侬 Kipstorm Interval',
-  'Adidas Boston 9',
-];
+export const models = Object.keys(book.priorKm);
+export const retired = Object.entries(book.retiredKm);
 export type Shoes = Record<string, string>;
 export function parseShoes(raw: string): Shoes {
   const data = JSON.parse(raw);
