@@ -1,11 +1,10 @@
 import {
   shared,
   trackable,
-  startDate,
+  loadShoes,
+  storageKey,
   models,
-  retired,
   parseShoes,
-  totals,
   type Shoes,
 } from './shoes';
 import { useState, useMemo } from 'react';
@@ -15,16 +14,7 @@ import { useLocale } from '../hooks/useLocale';
 import ReportActionMenu from '@/features/ayuReports/ReportActionMenu';
 import { useReportManifest } from '@/features/ayuReports/useReportManifest';
 
-const storageKey = 'ayu.running.shoes.v1';
-function loadShoes(): Shoes | null {
-  try {
-    return parseShoes(localStorage.getItem(storageKey) ?? '{}');
-  } catch {
-    return null;
-  }
-}
 interface ActivityLogProps {
-  allActivities: Activity[];
   activities: Activity[];
   years: number[];
   year: number | null;
@@ -46,7 +36,6 @@ function typeIcon(type: string): string {
 }
 
 export function ActivityLog({
-  allActivities,
   activities,
   years,
   year,
@@ -131,135 +120,67 @@ export function ActivityLog({
         </span>
       </div>
 
-      <details className="mb-4 rounded-xl border border-[var(--color-border)] p-3 text-sm">
-        <summary className="cursor-pointer font-bold">
-          {zh ? '我的跑鞋' : 'My shoes'}{' '}
-          {shoe &&
-            ' · ' +
-              (shoe === 'unknown' ? (zh ? '未标注' : 'Unassigned') : shoe)}
-        </summary>
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+        <select
+          className="max-w-full bg-[var(--color-card)]"
+          aria-label={zh ? '按跑鞋筛选' : 'Filter shoes'}
+          value={shoe}
+          onChange={(e) => {
+            setShoe(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="">{zh ? '全部跑鞋' : 'All shoes'}</option>
+          <option value="unknown">{zh ? '未标注' : 'Unassigned'}</option>
+          {models.map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
         {local === null ? (
-          <p>
-            {zh ? '无法读取本机标注，已暂停写入' : 'Local storage unavailable'}
-          </p>
+          <span>{zh ? '本机存储不可用' : 'Storage unavailable'}</span>
         ) : (
           <>
-            <p className="my-2 text-[var(--color-muted)]">
-              {zh
-                ? '从 ' +
-                  startDate +
-                  ' 起按活动计次，里程含已录入的历史累计。点击鞋名筛选。网页改动仅保存在本机，导出后可交给助教合并。'
-                : 'Since ' +
-                  startDate +
-                  ' · distance includes prior mileage. Browser edits stay local. Export for merging.'}
-            </p>
-            <p className="mb-2 font-bold">
-              {zh ? '在用' : 'Active'} · {models.length}
-            </p>
-            <div className="max-h-80 overflow-y-auto">
-              {totals(allActivities, shoes).map(
-                ({ name, count, km, prior }) => (
-                  <button
-                    key={name}
-                    type="button"
-                    aria-pressed={shoe === name}
-                    className="flex w-full justify-between gap-2 py-2 text-left aria-pressed:underline"
-                    onClick={() => {
-                      setShoe(shoe === name ? '' : name);
-                      setPage(0);
-                    }}
-                  >
-                    <span>
-                      {name}
-                      {prior > 0 && (
-                        <small className="block">
-                          {zh ? '含历史 ' : 'Includes '}
-                          {prior.toFixed(2)} km
-                        </small>
-                      )}
-                    </span>
-                    <span>
-                      {count}
-                      {zh ? ' 次' : ' runs'} · {km.toFixed(2)} km
-                    </span>
-                  </button>
-                )
-              )}
-            </div>
-            <details className="my-3">
-              <summary className="cursor-pointer">
-                {zh ? '已停用' : 'Retired'} · {retired.length} ·{' '}
-                {retired.reduce((sum, [, km]) => sum + km, 0).toFixed(2)} km
-              </summary>
-              <div className="max-h-64 overflow-y-auto">
-                {retired.map(([name, km]) => (
-                  <div className="flex justify-between gap-2 py-1" key={name}>
-                    <span>{name}</span>
-                    <span>{km.toFixed(2)} km</span>
-                  </div>
-                ))}
-              </div>
-            </details>
-            <div className="flex flex-wrap gap-4 py-2">
-              <button
-                onClick={() => {
-                  setShoe('');
-                  setPage(0);
+            {' '}
+            <a
+              download="ayu-shoes.json"
+              href={
+                'data:application/json;charset=utf-8,' +
+                encodeURIComponent(JSON.stringify(local))
+              }
+            >
+              {zh ? '导出本机标注' : 'Export local edits'}
+            </a>
+            <label className="cursor-pointer">
+              {zh ? '导入合并' : 'Import'}
+              <input
+                className="sr-only"
+                type="file"
+                accept=".json"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  try {
+                    const incoming = parseShoes(await file.text());
+                    const current = loadShoes();
+                    if (!current) throw Error();
+                    if (
+                      Object.keys(incoming).some(
+                        (id) => current[id] && current[id] !== incoming[id]
+                      ) &&
+                      !confirm(zh ? '覆盖冲突的标注？' : 'Overwrite conflicts?')
+                    )
+                      return;
+                    save({ ...current, ...incoming });
+                  } catch {
+                    alert(zh ? '导入失败，请检查备份文件' : 'Import failed');
+                  }
                 }}
-              >
-                {zh ? '全部' : 'All'}
-              </button>
-              <button
-                onClick={() => {
-                  setShoe('unknown');
-                  setPage(0);
-                }}
-              >
-                {zh ? '未标注' : 'Unassigned'}
-              </button>
-              <a
-                download="ayu-shoes.json"
-                href={
-                  'data:application/json;charset=utf-8,' +
-                  encodeURIComponent(JSON.stringify(local))
-                }
-              >
-                {zh ? '导出本机标注' : 'Export local edits'}
-              </a>
-              <label className="cursor-pointer">
-                {zh ? '导入合并' : 'Import'}
-                <input
-                  className="sr-only"
-                  type="file"
-                  accept=".json"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (!file) return;
-                    try {
-                      const incoming = parseShoes(await file.text());
-                      const current = loadShoes();
-                      if (!current) throw Error();
-                      if (
-                        Object.keys(incoming).some(
-                          (id) => current[id] && current[id] !== incoming[id]
-                        ) &&
-                        !confirm(
-                          zh ? '覆盖冲突的标注？' : 'Overwrite conflicts?'
-                        )
-                      )
-                        return;
-                      save({ ...current, ...incoming });
-                    } catch {
-                      alert(zh ? '导入失败，请检查备份文件' : 'Import failed');
-                    }
-                  }}
-                />
-              </label>
-            </div>
+              />
+            </label>
           </>
         )}
-      </details>
+      </div>
       {/* Year tabs */}
       <div
         role="group"

@@ -1,7 +1,7 @@
 import type { Activity } from '../types';
 import { useLocale } from '../hooks/useLocale';
 
-type Page = 'home' | 'tracks' | 'summary';
+type Page = 'home' | 'tracks' | 'summary' | 'shoes';
 
 interface HeaderProps {
   dark: boolean;
@@ -18,6 +18,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
     { label: t('home'), page: 'home' },
     { label: t('tracks'), page: 'tracks' },
     { label: t('summary'), page: 'summary' },
+    { label: locale === 'zh' ? '我的跑鞋' : 'My Shoes', page: 'shoes' },
   ];
 
   return (

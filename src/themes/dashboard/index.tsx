@@ -38,18 +38,16 @@ const SummaryPage = lazy(() =>
   }))
 );
 
-type Page = 'home' | 'tracks' | 'summary';
-const pageFromPath = (): Page =>
-  window.location.pathname
+const ShoesPage = lazy(() => import('@/components/ShoesPage'));
+type Page = 'home' | 'tracks' | 'summary' | 'shoes';
+function pageFromPath(): Page {
+  const path = window.location.pathname
     .slice(import.meta.env.BASE_URL.length)
-    .replace(/\/$/, '') === 'summary'
-    ? 'summary'
-    : window.location.pathname
-          .slice(import.meta.env.BASE_URL.length)
-          .replace(/\/$/, '') === 'tracks'
-      ? 'tracks'
-      : 'home';
-
+    .replace(/\/$/, '');
+  return path === 'summary' || path === 'tracks' || path === 'shoes'
+    ? path
+    : 'home';
+}
 function Dashboard() {
   const routeSectionRef = useRef<HTMLDivElement>(null);
   const activities = getActivityData() as Activity[];
@@ -146,7 +144,9 @@ function Dashboard() {
           </main>
         }
       >
-        {page === 'summary' ? (
+        {page === 'shoes' ? (
+          <ShoesPage activities={activities} />
+        ) : page === 'summary' ? (
           <SummaryPage
             activities={activities}
             onSelectActivity={(activity) => {
@@ -185,7 +185,6 @@ function Dashboard() {
                   onSelectActivity={selectActivity}
                 />
                 <ActivityLog
-                  allActivities={activities}
                   activities={filtered}
                   years={years}
                   year={year}

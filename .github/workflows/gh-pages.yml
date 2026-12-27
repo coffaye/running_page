@@ -4,6 +4,15 @@ run-name: Publish GitHub Pages · ${{ inputs.report_dispatch_id || github.run_id
 
 # Controls when the action will run.
 on:
+  push:
+    branches: [master]
+    paths:
+      - 'src/components/ShoesPage.tsx'
+      - 'src/components/shoeMesh.ts'
+      - 'src/components/shoes.css'
+      - 'src/static/shoeImages.json'
+      - 'src/static/shoes.json'
+      - 'config.yml'
   workflow_dispatch:
     inputs:
       save_data_in_github_cache:

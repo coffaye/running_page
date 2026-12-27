@@ -9,6 +9,7 @@ export interface GoalConfig {
   yearly: number;
   monthly: number;
   weekly: number;
+  calendar?: boolean;
   /** 'distance' (km) | 'time' (minutes) */
   unit: 'distance' | 'time';
 }

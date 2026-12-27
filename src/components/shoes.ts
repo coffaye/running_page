@@ -43,3 +43,11 @@ export function totals(
     };
   });
 }
+export const storageKey = 'ayu.running.shoes.v1';
+export function loadShoes(): Shoes | null {
+  try {
+    return parseShoes(localStorage.getItem(storageKey) ?? '{}');
+  } catch {
+    return null;
+  }
+}

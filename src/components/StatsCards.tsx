@@ -1,3 +1,4 @@
+import { calendarGoals } from './calendarGoals';
 import { memo, useState } from 'react';
 import type { Activity, SportFilter } from '../types';
 import { formatDistance, parseMovingTime } from '../hooks/useActivities';
@@ -20,7 +21,12 @@ export const StatsCards = memo(function StatsCards({
   onSelectActivity,
 }: StatsCardsProps) {
   const { t, locale } = useLocale();
-  const goal = GOALS[filter] ?? DEFAULT_GOAL;
+  const [now] = useState(() => new Date());
+  const currentYear = year ?? now.getFullYear();
+  const config = GOALS[filter] ?? DEFAULT_GOAL;
+  const goal = config.calendar
+    ? { ...config, ...calendarGoals(config.weekly, now, currentYear) }
+    : config;
   // For Gym, goals are in minutes; for others, goals are in km → convert to meters
   const yearGoalMeters = goal.unit === 'time' ? 0 : goal.yearly * 1000;
   const monthGoalMeters = goal.unit === 'time' ? 0 : goal.monthly * 1000;
@@ -30,8 +36,6 @@ export const StatsCards = memo(function StatsCards({
   const weekGoalMins = goal.unit === 'time' ? goal.weekly : 0;
 
   // Current year stats (for yearly goal)
-  const [now] = useState(() => new Date());
-  const currentYear = year ?? now.getFullYear();
   const yearActivities = activities.filter((a) => {
     const d = new Date(a.start_date_local);
     return d.getFullYear() === currentYear;

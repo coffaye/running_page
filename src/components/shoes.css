@@ -1,0 +1,139 @@
+.shoe-room {
+  max-width: 1400px;
+  margin: auto;
+  padding: 28px 20px 80px;
+  color: var(--color-text);
+}
+.shoe-room h1 {
+  font-weight: 750;
+  font-size: 30px;
+  letter-spacing: -0.03em;
+}
+.shoe-room p,
+.shoe-info details,
+.shoe-km span {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.shoe-tools,
+.shoe-km {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shoe-tools {
+  margin: 22px 0 12px;
+}
+.shoe-tools > * {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.shoe-tools input {
+  margin-left: auto;
+  min-width: 0;
+  width: min(260px, 100%);
+}
+.shoe-tools button[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+.shoe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 18px;
+  margin-top: 14px;
+}
+.shoe-pair {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+}
+.shoe-stage {
+  position: relative;
+  aspect-ratio: 1.8;
+  background: radial-gradient(ellipse at 50% 73%, #dce1e5, #f5f6f7 67%);
+  color: #303e4c;
+}
+.shoe-stage img,
+.shoe-turn,
+.shoe-turn canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.shoe-stage img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  padding: 15px 20px 20px;
+}
+.shoe-turn canvas {
+  cursor: grab;
+  touch-action: pan-y;
+  filter: drop-shadow(0 11px 6px #18293c23);
+}
+.shoe-turn canvas:active {
+  cursor: grabbing;
+}
+.shoe-label,
+.shoe-mode,
+.shoe-turn button {
+  position: absolute;
+  bottom: 5px;
+  font-size: 11px;
+  padding: 3px 10px;
+  font-weight: 550;
+}
+.shoe-mode,
+.shoe-turn button {
+  right: 8px;
+  border-radius: 20px;
+  background: #ffffffd9;
+}
+.shoe-mode {
+  top: 8px;
+  bottom: auto;
+  min-width: 44px;
+}
+.shoe-label {
+  left: 4px;
+  color: #526070;
+}
+.shoe-info {
+  padding: 15px 18px;
+}
+.shoe-info h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.shoe-km {
+  justify-content: space-between;
+  margin: 6px 0;
+  font-variant-numeric: tabular-nums;
+}
+.shoe-km strong {
+  font-size: 23px;
+}
+.shoe-km small {
+  font-size: 13px;
+  font-weight: 500;
+}
+.shoe-info summary {
+  cursor: pointer;
+}
+@media (max-width: 650px) {
+  .shoe-tools input {
+    margin: 0;
+    flex: 1 1 50%;
+  }
+  .shoe-room {
+    padding: 18px 14px 60px;
+  }
+}
