@@ -4,11 +4,11 @@ import {
   loadShoes,
   storageKey,
   models,
-  parseShoes,
   type Shoes,
 } from './shoes';
 import { useState, useMemo } from 'react';
 import type { Activity, SportFilter } from '../types';
+import { getActivityMovingSeconds } from '../core/activityIndex';
 import { formatDuration, formatPace } from '../hooks/useActivities';
 import { useLocale } from '../hooks/useLocale';
 import ReportActionMenu from '@/features/ayuReports/ReportActionMenu';
@@ -120,66 +120,38 @@ export function ActivityLog({
         </span>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+      <div
+        role="group"
+        aria-label={zh ? '跑鞋筛选' : 'Shoe filter'}
+        className="mb-3 flex flex-wrap items-center gap-2"
+      >
+        <button
+          aria-pressed={!shoe}
+          onClick={() => {
+            onSelectActivity?.(null);
+            setShoe('');
+            setPage(0);
+          }}
+          className={`rounded-full px-3 py-1 text-xs font-medium ${!shoe ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]' : 'bg-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+        >
+          {t('all')}
+        </button>
         <select
-          className="max-w-full bg-[var(--color-card)]"
+          className={`min-h-8 max-w-[75%] cursor-pointer rounded-full px-3 py-1 text-xs font-medium ${shoe ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]' : 'bg-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
           aria-label={zh ? '按跑鞋筛选' : 'Filter shoes'}
           value={shoe}
           onChange={(e) => {
+            onSelectActivity?.(null);
             setShoe(e.target.value);
             setPage(0);
           }}
         >
-          <option value="">{zh ? '全部跑鞋' : 'All shoes'}</option>
+          <option value="">{zh ? '选择跑鞋' : 'Select shoes'}</option>
           <option value="unknown">{zh ? '未标注' : 'Unassigned'}</option>
           {models.map((n) => (
             <option key={n}>{n}</option>
           ))}
         </select>
-        {local === null ? (
-          <span>{zh ? '本机存储不可用' : 'Storage unavailable'}</span>
-        ) : (
-          <>
-            {' '}
-            <a
-              download="ayu-shoes.json"
-              href={
-                'data:application/json;charset=utf-8,' +
-                encodeURIComponent(JSON.stringify(local))
-              }
-            >
-              {zh ? '导出本机标注' : 'Export local edits'}
-            </a>
-            <label className="cursor-pointer">
-              {zh ? '导入合并' : 'Import'}
-              <input
-                className="sr-only"
-                type="file"
-                accept=".json"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!file) return;
-                  try {
-                    const incoming = parseShoes(await file.text());
-                    const current = loadShoes();
-                    if (!current) throw Error();
-                    if (
-                      Object.keys(incoming).some(
-                        (id) => current[id] && current[id] !== incoming[id]
-                      ) &&
-                      !confirm(zh ? '覆盖冲突的标注？' : 'Overwrite conflicts?')
-                    )
-                      return;
-                    save({ ...current, ...incoming });
-                  } catch {
-                    alert(zh ? '导入失败，请检查备份文件' : 'Import failed');
-                  }
-                }}
-              />
-            </label>
-          </>
-        )}
       </div>
       {/* Year tabs */}
       <div
@@ -366,7 +338,7 @@ export function ActivityLog({
                   </span>
                 </td>
                 <td className="py-3 text-[var(--color-muted)]">
-                  {formatDuration(a.moving_time)}
+                  {formatDuration(getActivityMovingSeconds(a))}
                 </td>
                 <td className="py-3 text-[var(--color-muted)]">
                   {formatPace(a.average_speed)}

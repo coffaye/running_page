@@ -1,4 +1,11 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import { useReportManifest } from '@/features/ayuReports/useReportManifest';
+import React, {
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useEffect,
+} from 'react';
 import {
   sortDateFunc,
   sortDateFuncReverse,
@@ -8,7 +15,6 @@ import {
 } from '../../utils/utils';
 import { SHOW_ELEVATION_GAIN } from '../../utils/const';
 import { DIST_UNIT } from '../../utils/utils';
-import { useReportManifest } from '@/features/ayuReports/useReportManifest';
 
 import RunRow from './RunRow';
 import styles from './style.module.css';
@@ -34,8 +40,12 @@ const RunTable = ({
   runIndex,
   setRunIndex,
 }: IRunTableProperties) => {
-  const [sortState, setSortState] = useState<SortState | null>(null);
   const { reports } = useReportManifest();
+  const [sortState, setSortState] = useState<SortState | null>(null);
+  const runIndexRef = useRef(runIndex);
+  useEffect(() => {
+    runIndexRef.current = runIndex;
+  }, [runIndex]);
 
   const sortKeys = useMemo(() => {
     const keys = [DIST_UNIT, 'Elev', 'Pace', 'BPM', 'Time', 'Date'];
@@ -90,22 +100,31 @@ const RunTable = ({
     [runs]
   );
 
-  const handleClick = useCallback(
-    (key: string) => {
-      setRunIndex(-1);
-      setSortState((currentState) => {
-        const initialDirection = key === 'Date' ? 'ascending' : 'descending';
-        const nextDirection =
-          currentState?.key === key
-            ? currentState.direction === 'descending'
-              ? 'ascending'
-              : 'descending'
-            : initialDirection;
+  const handleClick = useCallback((key: string) => {
+    setSortState((currentState) => {
+      const initialDirection = key === 'Date' ? 'ascending' : 'descending';
+      const nextDirection =
+        currentState?.key === key
+          ? currentState.direction === 'descending'
+            ? 'ascending'
+            : 'descending'
+          : initialDirection;
 
-        return { key, direction: nextDirection };
-      });
+      return { key, direction: nextDirection };
+    });
+  }, []);
+
+  const handleSelectRow = useCallback(
+    (elementIndex: number, runId: number) => {
+      if (runIndexRef.current === elementIndex) {
+        setRunIndex(-1);
+        locateActivity([]);
+        return;
+      }
+      setRunIndex(elementIndex);
+      locateActivity([runId]);
     },
-    [setRunIndex]
+    [locateActivity, setRunIndex]
   );
 
   return (
@@ -113,20 +132,32 @@ const RunTable = ({
       <table className={styles.runTable} cellSpacing="0" cellPadding="0">
         <thead>
           <tr>
-            <th />
-            {sortKeys.map((k) => (
-              <th
-                key={k}
-                aria-sort={
-                  sortState?.key === k ? sortState.direction : undefined
-                }
-                className={styles.sortableHeader}
-              >
-                <button type="button" onClick={() => handleClick(k)}>
-                  {k}
-                </button>
-              </th>
-            ))}
+            <th>Name</th>
+            {sortKeys.map((k) => {
+              const active = sortState?.key === k;
+              return (
+                <th
+                  key={k}
+                  aria-sort={active ? sortState.direction : undefined}
+                  className={`${styles.sortableHeader} ${active ? styles.sortableHeaderActive : ''}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleClick(k)}
+                    className={styles.sortButton}
+                  >
+                    <span>{k}</span>
+                    <span aria-hidden="true" className={styles.sortArrow}>
+                      {active
+                        ? sortState.direction === 'ascending'
+                          ? '↑'
+                          : '↓'
+                        : ''}
+                    </span>
+                  </button>
+                </th>
+              );
+            })}
             <th className={styles.reportActionHeader} aria-label="日报" />
           </tr>
         </thead>
@@ -137,11 +168,10 @@ const RunTable = ({
               <RunRow
                 key={run.run_id}
                 elementIndex={sourceIndex}
-                locateActivity={locateActivity}
                 run={run}
-                runIndex={runIndex}
-                setRunIndex={setRunIndex}
                 report={reports.get(String(run.run_id))}
+                isSelected={runIndex === sourceIndex}
+                onSelect={handleSelectRow}
               />
             );
           })}
@@ -151,4 +181,4 @@ const RunTable = ({
   );
 };
 
-export default RunTable;
+export default React.memo(RunTable);

@@ -254,3 +254,10 @@ export function getActivityLocation(
 ): ActivityLocation {
   return locations.get(activity) ?? metadataLocation(activity.location_country);
 }
+
+export function setActivityLocation(
+  activity: LocatedActivity,
+  location: ActivityLocation
+) {
+  locations.set(activity, location);
+}

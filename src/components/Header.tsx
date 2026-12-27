@@ -1,5 +1,6 @@
 import type { Activity } from '../types';
 import { useLocale } from '../hooks/useLocale';
+import { ThemePresetSwitcher } from './ThemePresetSwitcher';
 
 type Page = 'home' | 'tracks' | 'summary' | 'shoes';
 
@@ -18,7 +19,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
     { label: t('home'), page: 'home' },
     { label: t('tracks'), page: 'tracks' },
     { label: t('summary'), page: 'summary' },
-    { label: locale === 'zh' ? '我的跑鞋' : 'My Shoes', page: 'shoes' },
+    { label: locale === 'zh' ? '跑鞋' : 'Shoes', page: 'shoes' },
   ];
 
   return (
@@ -53,6 +54,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             </button>
           ))}
           <button
+            type="button"
             aria-label={
               locale === 'zh'
                 ? dark
@@ -104,8 +106,11 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
               </svg>
             )}
           </button>
+          <ThemePresetSwitcher />
           <button
+            type="button"
             onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
+            aria-label={locale === 'zh' ? 'Switch to English' : '切换中文'}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)]"
             title={locale === 'zh' ? 'Switch to English' : '切换中文'}
           >
@@ -115,6 +120,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             href="https://github.com/yihong0618/running_page"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="GitHub"
             className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)]"
             title="GitHub"
           >

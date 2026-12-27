@@ -1,9 +1,8 @@
 import {
   ACCENT_COLOR,
-  MAPBOX_TOKEN,
   SELECTED_ROUTE_COLOR,
+  MAPBOX_TOKEN,
 } from '../../../core/config';
-// Constants
 const MUNICIPALITY_CITIES_ARR = [
   '北京市',
   '上海市',
@@ -33,7 +32,7 @@ const USE_DASH_LINE = true;
 const LINE_OPACITY = 0.4;
 // styling: map height - responsive design
 // Use smaller height on mobile devices for better user experience
-const MAP_HEIGHT = window.innerWidth <= 768 ? 250 : 600;
+const MAP_HEIGHT = window.innerWidth <= 768 ? 360 : 600;
 //set to `false` if you want to hide the road label characters
 const ROAD_LABEL_DISPLAY = true;
 // updated on 2024/11/17: privacy mode is set to true by default
@@ -179,7 +178,7 @@ export const RUN_COLOR_LIGHT = '#47b8e0';
 export const RUN_COLOR_DARK = MAIN_COLOR;
 
 // Single run animation colors
-export const SINGLE_RUN_COLOR_LIGHT = '#52c41a'; // Green for light theme
+export const SINGLE_RUN_COLOR_LIGHT = '#0c4a6e';
 export const SINGLE_RUN_COLOR_DARK = SELECTED_ROUTE_COLOR;
 
 // Helper function to get theme-aware RUN_COLOR

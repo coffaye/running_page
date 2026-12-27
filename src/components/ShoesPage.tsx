@@ -98,6 +98,25 @@ function Model({ name, zh }: { name: string; zh: boolean }) {
     </div>
   );
 }
+function illustration(name: string) {
+  const color = /红/.test(name)
+    ? '#e85249'
+    : /黑/.test(name)
+      ? '#363d49'
+      : /绿/.test(name)
+        ? '#39af87'
+        : /Interval/.test(name)
+          ? '#d5ef58'
+          : ['#acc3db', '#81bdc2', '#f9ad68', '#a899d8'][
+              Array.from(name).reduce((n, c) => n + c.charCodeAt(0), 0) % 4
+            ];
+  return (
+    'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 166"><ellipse cx="177" cy="141" rx="138" ry="5" fill="#233042" opacity=".09"/><g stroke-linejoin="round"><path fill="${color}" d="M34 107Q31 78 43 42Q46 36 52 41Q90 76 136 26L206 70Q224 78 285 83Q325 87 329 105L271 125L42 122Z"/><path fill="#273348" d="M34 102L39 65Q65 81 88 79L108 112M94 58L136 26L199 66L174 75L132 48Z"/><path d="M131 48L119 61M144 55L132 68M157 62L145 75M170 69L158 82" stroke="white" stroke-width="5" stroke-linecap="round"/><path d="M29 96Q187 126 329 99Q338 116 282 129Q219 140 138 133L41 137Q23 136 29 96" fill="#faf9f3" stroke="#ced1d4"/><path d="M34 132Q90 130 144 131T259 130Q311 124 330 106Q321 140 223 140L139 136L41 139Z" fill="#253347"/></g></svg>`
+    )
+  );
+}
 function Pair({
   name,
   km,
@@ -115,18 +134,18 @@ function Pair({
 }) {
   const pic = pictures[name];
   const [failed, setFailed] = useState(false);
-  const [model, setModel] = useState(true);
+  const [model, setModel] = useState(false);
   const photo = pic && !failed;
   return (
     <article className="shoe-pair">
       <div className="shoe-stage">
-        {photo && !model ? (
+        {!model ? (
           <img
             loading="lazy"
             referrerPolicy="no-referrer"
             alt={name}
-            src={pic.url}
-            onError={() => setFailed(true)}
+            src={photo ? pic.url : illustration(name)}
+            onError={photo ? () => setFailed(true) : undefined}
           />
         ) : (
           <Model name={name} zh={zh} />
@@ -136,17 +155,21 @@ function Pair({
             <a href={pic.src} target="_blank" rel="noreferrer">
               {zh ? '参考图 ↗' : 'Photo ↗'}
             </a>
+          ) : !model ? (
+            zh ? (
+              '静态示意图'
+            ) : (
+              'Illustration'
+            )
           ) : zh ? (
             '3D 示意 · 拖动旋转'
           ) : (
             '3D sketch · Drag'
           )}
         </div>
-        {photo && (
-          <button className="shoe-mode" onClick={() => setModel(!model)}>
-            {model ? (zh ? '图片' : 'Photo') : '3D'}
-          </button>
-        )}
+        <button className="shoe-mode" onClick={() => setModel(!model)}>
+          {model ? (zh ? '图片' : 'Photo') : '3D'}
+        </button>
       </div>
       <div className="shoe-info">
         <h2>{name}</h2>
@@ -210,7 +233,7 @@ export default function ShoesPage({ activities }: { activities: Activity[] }) {
     );
   return (
     <main className="shoe-room">
-      <h1>{zh ? '我的跑鞋' : 'My Shoes'}</h1>
+      <h1>{zh ? '跑鞋' : 'Shoes'}</h1>
       <p>
         {zh
           ? '从 ' +
