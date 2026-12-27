@@ -8,6 +8,7 @@ import aiofiles
 import httpx
 
 from config import JSON_FILE, SQL_FILE, FOLDER_DICT
+from coros_pages import PAGE_SIZE, read_page
 from utils import make_activities_file
 
 COROS_URL_DICT = {
@@ -78,15 +79,10 @@ class Coros:
 
         mode_list_str = "100,101,102,103" if only_run else ""
         while True:
-            url = f"{COROS_URL_DICT.get('ACTIVITY_LIST')}?&modeList={mode_list_str}&pageNumber={page_number}&size=20"
+            url = f"{COROS_URL_DICT.get('ACTIVITY_LIST')}?&modeList={mode_list_str}&pageNumber={page_number}&size={PAGE_SIZE}"
             response = await self.req.get(url)
             response.raise_for_status()
-            data = response.json()
-            activities = (data.get("data") or {}).get("dataList")
-            if not isinstance(activities, list) or (page_number == 1 and not activities):
-                raise RuntimeError(f"Invalid COROS activity list on page {page_number}")
-            if not activities:
-                break
+            activities, finished = read_page(response.json(), page_number)
             for activity in activities:
                 label_id = activity["labelId"]
                 sport_type = activity["sportType"]
@@ -94,6 +90,8 @@ class Coros:
                     continue
                 all_activities_ids_types.append([label_id, sport_type])
 
+            if finished:
+                break
             page_number += 1
 
         return all_activities_ids_types
