@@ -1,3 +1,5 @@
+import { Buffer } from 'node:buffer';
+import { createActivityLocator } from '../src/core/activityLocation';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
@@ -75,6 +77,25 @@ function buildSplitActivities(activitiesPath: string) {
     fs.readFileSync(activitiesPath, 'utf-8')
   ) as RawActivity[];
 
+  // Resolve COROS locations before splitting routes out of the metadata.
+  const locate = createActivityLocator(
+    JSON.parse(
+      fs.readFileSync(
+        path.resolve(
+          path.dirname(activitiesPath),
+          '../assets/china-provinces.json'
+        ),
+        'utf8'
+      )
+    ),
+    JSON.parse(
+      fs.readFileSync(
+        path.resolve(path.dirname(activitiesPath), 'world.zh.json'),
+        'utf8'
+      )
+    )
+  );
+  const places = raw.map(locate);
   const locations: string[] = [];
   const locMap = new Map<string, number>();
   const types: string[] = [];
@@ -167,7 +188,14 @@ function buildSplitActivities(activitiesPath: string) {
 
   // Binary layout: [uint32 headerLen][UTF-8 JSON header][pad to 8B][aligned TypedArray columns]
   const headerBuf = Buffer.from(
-    JSON.stringify({ l: locations, t: types, s: subtypes, n: names, c: count }),
+    JSON.stringify({
+      places,
+      l: locations,
+      t: types,
+      s: subtypes,
+      n: names,
+      c: count,
+    }),
     'utf-8'
   );
   const dataOffset = (4 + headerBuf.byteLength + 7) & ~7;

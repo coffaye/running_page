@@ -1,3 +1,4 @@
+import { getActivityLocation } from './activityLocation.ts';
 import type { Activity, SportFilter } from './types';
 
 // ── Province & Country Extraction (memoized on unique location strings) ──
@@ -502,11 +503,10 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
     dList.push(a);
 
     // Province & Country
-    const loc = a.location_country;
-    if (loc && loc !== 'None') {
-      const c = extractCountry(loc);
+    {
+      const { country: c, province: p } = getActivityLocation(a);
       if (c) countries.add(c);
-      const p = extractProvince(loc);
+
       if (p) {
         provinceCounts.set(p, (provinceCounts.get(p) ?? 0) + 1);
         let pList = byProvince.get(p);

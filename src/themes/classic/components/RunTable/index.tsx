@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  useEffect,
-} from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   sortDateFunc,
   sortDateFuncReverse,
@@ -40,10 +34,6 @@ const RunTable = ({
   setRunIndex,
 }: IRunTableProperties) => {
   const [sortState, setSortState] = useState<SortState | null>(null);
-  const runIndexRef = useRef(runIndex);
-  useEffect(() => {
-    runIndexRef.current = runIndex;
-  }, [runIndex]);
 
   const sortKeys = useMemo(() => {
     const keys = [DIST_UNIT, 'Elev', 'Pace', 'BPM', 'Time', 'Date'];
@@ -98,31 +88,22 @@ const RunTable = ({
     [runs]
   );
 
-  const handleClick = useCallback((key: string) => {
-    setSortState((currentState) => {
-      const initialDirection = key === 'Date' ? 'ascending' : 'descending';
-      const nextDirection =
-        currentState?.key === key
-          ? currentState.direction === 'descending'
-            ? 'ascending'
-            : 'descending'
-          : initialDirection;
+  const handleClick = useCallback(
+    (key: string) => {
+      setRunIndex(-1);
+      setSortState((currentState) => {
+        const initialDirection = key === 'Date' ? 'ascending' : 'descending';
+        const nextDirection =
+          currentState?.key === key
+            ? currentState.direction === 'descending'
+              ? 'ascending'
+              : 'descending'
+            : initialDirection;
 
-      return { key, direction: nextDirection };
-    });
-  }, []);
-
-  const handleSelectRow = useCallback(
-    (elementIndex: number, runId: number) => {
-      if (runIndexRef.current === elementIndex) {
-        setRunIndex(-1);
-        locateActivity([]);
-        return;
-      }
-      setRunIndex(elementIndex);
-      locateActivity([runId]);
+        return { key, direction: nextDirection };
+      });
     },
-    [locateActivity, setRunIndex]
+    [setRunIndex]
   );
 
   return (
@@ -130,32 +111,20 @@ const RunTable = ({
       <table className={styles.runTable} cellSpacing="0" cellPadding="0">
         <thead>
           <tr>
-            <th>Name</th>
-            {sortKeys.map((k) => {
-              const active = sortState?.key === k;
-              return (
-                <th
-                  key={k}
-                  aria-sort={active ? sortState.direction : undefined}
-                  className={`${styles.sortableHeader} ${active ? styles.sortableHeaderActive : ''}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleClick(k)}
-                    className={styles.sortButton}
-                  >
-                    <span>{k}</span>
-                    <span aria-hidden="true" className={styles.sortArrow}>
-                      {active
-                        ? sortState.direction === 'ascending'
-                          ? '↑'
-                          : '↓'
-                        : ''}
-                    </span>
-                  </button>
-                </th>
-              );
-            })}
+            <th />
+            {sortKeys.map((k) => (
+              <th
+                key={k}
+                aria-sort={
+                  sortState?.key === k ? sortState.direction : undefined
+                }
+                className={styles.sortableHeader}
+              >
+                <button type="button" onClick={() => handleClick(k)}>
+                  {k}
+                </button>
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -165,9 +134,10 @@ const RunTable = ({
               <RunRow
                 key={run.run_id}
                 elementIndex={sourceIndex}
+                locateActivity={locateActivity}
                 run={run}
-                isSelected={runIndex === sourceIndex}
-                onSelect={handleSelectRow}
+                runIndex={runIndex}
+                setRunIndex={setRunIndex}
               />
             );
           })}
@@ -177,4 +147,4 @@ const RunTable = ({
   );
 };
 
-export default React.memo(RunTable);
+export default RunTable;

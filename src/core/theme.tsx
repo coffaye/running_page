@@ -29,6 +29,7 @@ function applyTheme(theme: ThemeMode) {
   root.classList.add(theme);
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
+  localStorage.setItem(STORAGE_KEY, theme);
 }
 
 type ThemeContextValue = {
@@ -52,17 +53,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme,
-      setTheme: (next: ThemeMode) => {
-        // Only persist explicit user choice; untouched users follow config default
-        localStorage.setItem(STORAGE_KEY, next);
-        setTheme(next);
-      },
+      setTheme,
       dark: theme === 'dark',
-      toggle: () => {
-        const next = theme === 'dark' ? 'light' : 'dark';
-        localStorage.setItem(STORAGE_KEY, next);
-        setTheme(next);
-      },
+      toggle: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
     }),
     [theme]
   );

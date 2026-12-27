@@ -12,9 +12,9 @@ import type { Activity } from '@/types';
 import {
   useFilteredActivities,
   getAvailableYears,
+  extractProvince,
   getActivityData,
 } from '@/hooks/useActivities';
-import { getActivityIndex, parseYear } from '@/core/activityIndex';
 import { useTheme } from '@/hooks/useTheme';
 import { useLocale } from '@/hooks/useLocale';
 import { Header } from '@/components/Header';
@@ -39,14 +39,16 @@ const SummaryPage = lazy(() =>
 );
 
 type Page = 'home' | 'tracks' | 'summary';
-const pageFromPath = (): Page => {
-  const rel = window.location.pathname
+const pageFromPath = (): Page =>
+  window.location.pathname
     .slice(import.meta.env.BASE_URL.length)
-    .replace(/\/$/, '');
-  return rel === 'summary' ? 'summary' : rel === 'tracks' ? 'tracks' : 'home';
-};
-
-const EMPTY_ACTIVITIES: Activity[] = [];
+    .replace(/\/$/, '') === 'summary'
+    ? 'summary'
+    : window.location.pathname
+          .slice(import.meta.env.BASE_URL.length)
+          .replace(/\/$/, '') === 'tracks'
+      ? 'tracks'
+      : 'home';
 
 function Dashboard() {
   const routeSectionRef = useRef<HTMLDivElement>(null);
@@ -66,8 +68,7 @@ function Dashboard() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-
-  const navigate = useCallback((next: Page) => {
+  const navigate = (next: Page) => {
     window.history.pushState(
       null,
       '',
@@ -75,20 +76,10 @@ function Dashboard() {
     );
     setPage(next);
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, []);
+  };
 
   const selectProvince = useCallback((province: string | null) => {
     setSelectedProvince(province);
-    setSelectedActivity(null);
-  }, []);
-
-  const handleSetYear = useCallback((value: number | null) => {
-    setYear(value);
-    setSelectedActivity(null);
-    setSelectedProvince(null);
-  }, []);
-
-  const handleClearSelection = useCallback(() => {
     setSelectedActivity(null);
   }, []);
 
@@ -97,11 +88,11 @@ function Dashboard() {
   const filtered = useFilteredActivities(activities, filter, year);
   const heatmapYear = year ?? years[0] ?? currentYear;
 
+  // Activities filtered to the selected province (for RouteMap)
   const provinceFiltered = useMemo(() => {
     if (!selectedProvince) return filtered;
-    return (
-      getActivityIndex(filtered).byProvince.get(selectedProvince) ??
-      EMPTY_ACTIVITIES
+    return filtered.filter(
+      (a) => extractProvince(a.location_country) === selectedProvince
     );
   }, [filtered, selectedProvince]);
 
@@ -121,28 +112,16 @@ function Dashboard() {
             })
           );
         }
-        const actYear = parseYear(activity.start_date_local);
-        if (year !== null && actYear !== year) {
-          setYear(actYear);
+        if (
+          year !== null &&
+          new Date(activity.start_date_local).getFullYear() !== year
+        ) {
+          setYear(new Date(activity.start_date_local).getFullYear());
         }
       }
     },
     [year]
   );
-
-  const handleSummarySelectActivity = useCallback(
-    (activity: Activity) => {
-      navigate('home');
-      setYear(null);
-      selectActivity(activity);
-    },
-    [navigate, selectActivity]
-  );
-
-  const handleTracksBack = useCallback(() => {
-    navigate('home');
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [navigate]);
 
   return (
     <div
@@ -170,7 +149,11 @@ function Dashboard() {
         {page === 'summary' ? (
           <SummaryPage
             activities={activities}
-            onSelectActivity={handleSummarySelectActivity}
+            onSelectActivity={(activity) => {
+              navigate('home');
+              setYear(null);
+              selectActivity(activity);
+            }}
           />
         ) : page === 'tracks' ? (
           <TracksPage
@@ -178,7 +161,10 @@ function Dashboard() {
             dark={dark}
             filter={filter}
             onSelectActivity={selectActivity}
-            onBack={handleTracksBack}
+            onBack={() => {
+              navigate('home');
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
           />
         ) : (
           <main className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
@@ -202,7 +188,11 @@ function Dashboard() {
                   activities={filtered}
                   years={years}
                   year={year}
-                  setYear={handleSetYear}
+                  setYear={(value) => {
+                    setYear(value);
+                    setSelectedActivity(null);
+                    setSelectedProvince(null);
+                  }}
                   selectedActivity={selectedActivity}
                   onSelectActivity={selectActivity}
                   filter={filter}
@@ -224,7 +214,7 @@ function Dashboard() {
                     allActivities={activities}
                     selectedActivity={selectedActivity}
                     dark={dark}
-                    onClearSelection={handleClearSelection}
+                    onClearSelection={() => setSelectedActivity(null)}
                   />
                 </div>
                 <PersonalBest
