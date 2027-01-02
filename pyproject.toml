@@ -60,3 +60,9 @@ packages = ["run_page"]
 dev = [
     "pytest>=9.0.3",
 ]
+
+[tool.black]
+extend-exclude = '^/src/run_page(/|$)'
+
+[tool.ruff]
+extend-exclude = ["src/run_page"]

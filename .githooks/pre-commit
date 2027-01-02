@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Only check staged content, including partially staged files.
+git diff --cached --check
+data=false
+while IFS= read -r -d '' file; do
+  case "$file" in
+    imported.json|src/static/gear.json) data=true ;;
+    *.py)
+      git show ":$file" | python -m black --check --stdin-filename "$file" -
+      git show ":$file" | python -m ruff check --stdin-filename "$file" -
+      ;;
+    src/*.ts|src/*.tsx|src/*.css|src/*.json|*.mjs|*.ts|*.tsx|package.json|tsconfig.json|vercel.json)
+      git show ":$file" | node_modules/.bin/prettier --stdin-filepath "$file" --check
+      ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+if $data; then node scripts/check-sync-data.mjs --staged; fi

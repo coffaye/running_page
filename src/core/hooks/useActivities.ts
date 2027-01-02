@@ -271,9 +271,7 @@ export const getActivityDataWithPolylines = (): Activity[] => {
   throw loadActivityPolylines();
 };
 
-export function useActivities(): Activity[] {
-  return getActivityData();
-}
+export { getActivityData as useActivities };
 
 export function useFilteredActivities(
   activities: Activity[],

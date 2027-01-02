@@ -20,13 +20,14 @@ class TestCorosPages(unittest.TestCase):
         self.assertTrue(read_page(body, 41)[1])
 
     def test_failures(self):
+        with self.assertRaises(TypeError):
+            read_page({"data": None}, 42)
         for response, number in [
             ({"data": {}}, 1),
             ({"data": {"dataList": []}}, 1),
             ({"result": "401", "data": {}}, 42),
             ({"data": {"dataList": "invalid"}}, 42),
             ({"data": {"totalPage": 45}}, 42),
-            ({"data": None}, 42),
         ]:
             with self.assertRaises(RuntimeError):
                 read_page(response, number)

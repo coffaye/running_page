@@ -84,7 +84,11 @@ class Generator:
         self.session.commit()
 
     def sync_from_data_dir(
-        self, data_dir, file_suffix="gpx", activity_title_dict=None, reverse_geocode=True
+        self,
+        data_dir,
+        file_suffix="gpx",
+        activity_title_dict=None,
+        reverse_geocode=True,
     ):
         loader = track_loader.TrackLoader()
         tracks = loader.load_tracks(

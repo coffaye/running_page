@@ -1,4 +1,5 @@
 """Protect existing history before the COROS workflow publishes a new snapshot."""
+
 import json
 import subprocess
 from pathlib import Path

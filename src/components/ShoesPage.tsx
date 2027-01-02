@@ -260,7 +260,7 @@ export default function ShoesPage({ activities }: { activities: Activity[] }) {
         </button>
       </div>
       <p>
-        {startDate} {zh ? '以来的跑步' : 'onwards'} · {runs.length}　
+        {startDate} {zh ? '以来的跑步' : 'onwards'} · {runs.length} ·{' '}
         {zh ? '未标注跑鞋' : 'Unassigned'} ·{' '}
         {runs.filter((a) => !shoes[a.run_id]).length}
       </p>

@@ -1,5 +1,6 @@
 -r requirements.txt
 # Ci
-black
+black==26.12.0
+ruff==0.17.8
 pytest
 google-auth[requests]>=2,<3

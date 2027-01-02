@@ -6,9 +6,9 @@ import time
 
 import aiofiles
 import httpx
-
-from config import JSON_FILE, SQL_FILE, FOLDER_DICT
+from config import FOLDER_DICT, JSON_FILE, SQL_FILE
 from coros_pages import PAGE_SIZE, read_page
+
 from utils import make_activities_file
 
 COROS_URL_DICT = {
@@ -59,7 +59,7 @@ class Coros:
             resp_json = response.json()
             access_token = resp_json.get("data", {}).get("accessToken")
             if not access_token:
-                raise Exception(
+                raise RuntimeError(
                     "============Login failed! please check your account and password==========="
                 )
             self.headers = {
@@ -132,13 +132,13 @@ class Coros:
             except httpx.HTTPStatusError as exc:
                 status_code = exc.response.status_code if exc.response else "unknown"
                 print(
-                    f"Failed to download {file_url} (attempt {attempt}/{DOWNLOAD_RETRIES}) "
-                    f"with status code {status_code}: {exc}"
+                    f"Failed to download activity (attempt {attempt}/{DOWNLOAD_RETRIES}) "
+                    f"with status code {status_code}"
                 )
-            except Exception as exc:
+            except (httpx.RequestError, httpx.InvalidURL, OSError, ValueError) as exc:
                 print(
-                    f"Error occurred while downloading {file_url} "
-                    f"(attempt {attempt}/{DOWNLOAD_RETRIES}): {exc}"
+                    f"Activity download failed "
+                    f"(attempt {attempt}/{DOWNLOAD_RETRIES}): {type(exc).__name__}"
                 )
             if file_path and os.path.exists(file_path):
                 print(f"Delete the corrupted fit file: {fname}")
@@ -180,9 +180,7 @@ async def download_and_generate(account, password, only_run, file_type):
     await coros.req.aclose()
     # COROS FIT files do not include a location country. Avoid one serial
     # reverse-geocoding request per new activity during the batch import.
-    make_activities_file(
-        SQL_FILE, folder, JSON_FILE, file_type, reverse_geocode=False
-    )
+    make_activities_file(SQL_FILE, folder, JSON_FILE, file_type, reverse_geocode=False)
 
 
 async def gather_with_concurrency(n, tasks):

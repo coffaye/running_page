@@ -9,7 +9,7 @@ def read_page(response, number):
     if result is not None and str(result) not in ("0", "0000", "200"):
         raise RuntimeError(f"COROS rejected activity request on page {number}")
     if not isinstance(data, dict):
-        raise RuntimeError(f"Missing COROS page data on page {number}")
+        raise TypeError(f"Missing COROS page data on page {number}")
     rows = data.get("dataList")
     pages = data.get("totalPage")
     last = int(pages) if str(pages).isdigit() and int(pages) > 0 else None
