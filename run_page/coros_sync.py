@@ -75,6 +75,7 @@ class Coros:
 
     async def fetch_activity_ids_types(self, only_run):
         page_number = 1
+        self.gear_rows = []
         all_activities_ids_types = []
 
         mode_list_str = "100,101,102,103" if only_run else ""
@@ -88,6 +89,8 @@ class Coros:
                 sport_type = activity["sportType"]
                 if label_id is None:
                     continue
+                if len(self.gear_rows) < 32:
+                    self.gear_rows.append(activity)
                 all_activities_ids_types.append([label_id, sport_type])
 
             if finished:
@@ -177,12 +180,49 @@ async def download_and_generate(account, password, only_run, file_type):
         ],
     )
     print(f"Download finished. Elapsed {time.time()-start_time} seconds")
+    try:
+        await asyncio.wait_for(sync_gear(coros), timeout=45)
+    except Exception as error:
+        print("::warning::Gear unavailable; retaining previous records", type(error).__name__)
     await coros.req.aclose()
     # COROS FIT files do not include a location country. Avoid one serial
     # reverse-geocoding request per new activity during the batch import.
     make_activities_file(
         SQL_FILE, folder, JSON_FILE, file_type, reverse_geocode=False
     )
+
+
+async def sync_gear(coros):
+    """Check metadata schema without logging account or activity data."""
+    import re
+
+    def fields(data, path="", depth=0):
+        if depth > 5:
+            return
+        if isinstance(data, list):
+            for item in data[:1]:
+                yield from fields(item, path, depth+1)
+        if isinstance(data, dict):
+            for key, value in data.items():
+                if not re.fullmatch("[A-Za-z][a-zA-Z_]{1,40}", key):
+                    continue
+                field = path + "." + key
+                if re.search("gear|shoe|equip|device|accessor|watch|starttime|heartbelt|sensor|sporttime|startdate|product|hardware", field, re.I):
+                    yield field
+                yield from fields(value, field, depth+1)
+
+    row = coros.gear_rows[0]
+    print("COROS list fields", sorted(set(fields(row))))
+    result = await coros.req.get(
+        "https://teamcnapi.coros.com/activity/detail/query",
+        params={k: row[k] for k in ("labelId", "sportType")},
+        timeout=12,
+    )
+    print("COROS detail status", result.status_code)
+    result.raise_for_status()
+    data = result.json().get("data") or {}
+    print("COROS detail sections", sorted(k for k in data if re.fullmatch("[A-Za-z]{2,40}", k)))
+    print("COROS gear fields", sorted(set(fields(data)))[:100])
 
 
 async def gather_with_concurrency(n, tasks):
