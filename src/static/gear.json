@@ -8,51 +8,37 @@
     "1798262670000": {
       "shoe": "迪卡侬 Kipstorm Interval",
       "watch": "COROS PACE Pro",
-      "sensors": [
-        "COROS HEART RATE"
-      ]
+      "sensors": ["COROS HEART RATE"]
     },
     "1798342863000": {
       "shoe": "迪卡侬 Kipstorm Interval",
       "watch": "COROS PACE Pro",
-      "sensors": [
-        "COROS HEART RATE"
-      ]
+      "sensors": ["COROS HEART RATE"]
     },
     "1798519739000": {
       "shoe": "Adidas Takumi Sen 11",
       "watch": "COROS PACE Pro",
-      "sensors": [
-        "COROS HEART RATE"
-      ]
+      "sensors": ["COROS HEART RATE"]
     },
     "1798585651000": {
       "shoe": "Rebel V4",
       "watch": "COROS PACE Pro",
-      "sensors": [
-        "COROS HEART RATE"
-      ]
+      "sensors": ["COROS HEART RATE"]
     },
     "1798692351000": {
       "shoe": "赤兔 9pro",
       "watch": "COROS PACE Pro",
-      "sensors": [
-        "COROS HEART RATE"
-      ]
+      "sensors": ["COROS HEART RATE"]
     },
     "1798777852000": {
       "shoe": "惊碳 4",
       "watch": "COROS PACE Pro",
-      "sensors": [
-        "COROS HEART RATE"
-      ]
+      "sensors": ["COROS HEART RATE"]
     },
     "1798863276000": {
       "shoe": "中乔轻鸿 FREE",
       "watch": "COROS PACE Pro",
-      "sensors": [
-        "COROS HEART RATE"
-      ]
+      "sensors": ["COROS HEART RATE"]
     }
   },
   "retired": []
