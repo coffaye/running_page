@@ -39,13 +39,13 @@ const SummaryPage = lazy(() =>
 );
 
 const ShoesPage = lazy(() => import('@/components/ShoesPage'));
-type Page = 'home' | 'tracks' | 'summary' | 'shoes';
+type Page = 'home' | 'tracks' | 'summary' | 'gear';
 const pageFromPath = (): Page => {
   const rel = window.location.pathname
     .slice(import.meta.env.BASE_URL.length)
     .replace(/\/$/, '');
-  return rel === 'shoes'
-    ? 'shoes'
+  return rel === 'gear' || rel === 'shoes'
+    ? 'gear'
     : rel === 'summary'
       ? 'summary'
       : rel === 'tracks'
@@ -174,7 +174,7 @@ function Dashboard() {
           </main>
         }
       >
-        {page === 'shoes' ? (
+        {page === 'gear' ? (
           <ShoesPage activities={activities} />
         ) : page === 'summary' ? (
           <SummaryPage

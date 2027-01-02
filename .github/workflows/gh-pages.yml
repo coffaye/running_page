@@ -12,6 +12,8 @@ on:
       - 'src/components/shoes.css'
       - 'src/static/shoeImages.json'
       - 'src/static/shoes.json'
+      - 'src/static/gear.json'
+      - 'src/components/GearDevices.tsx'
       - 'config.yml'
   workflow_dispatch:
     inputs:

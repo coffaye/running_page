@@ -4,6 +4,8 @@ import {
   loadShoes,
   storageKey,
   models,
+  activeModels,
+  displayName,
   type Shoes,
 } from './shoes';
 import { useState, useMemo } from 'react';
@@ -149,7 +151,9 @@ export function ActivityLog({
           <option value="">{zh ? '选择跑鞋' : 'Select shoes'}</option>
           <option value="unknown">{zh ? '未标注' : 'Unassigned'}</option>
           {models.map((n) => (
-            <option key={n}>{n}</option>
+            <option key={n} value={n}>
+              {displayName(n)}
+            </option>
           ))}
         </select>
       </div>
@@ -309,9 +313,16 @@ export function ActivityLog({
                       <option value="">
                         {zh ? '选择跑鞋' : 'Select shoes'}
                       </option>
-                      {models.map((n) => (
-                        <option key={n}>{n}</option>
-                      ))}
+                      {models
+                        .filter(
+                          (n) =>
+                            activeModels.includes(n) || shoes[a.run_id] === n
+                        )
+                        .map((n) => (
+                          <option key={n} value={n}>
+                            {displayName(n)}
+                          </option>
+                        ))}
                     </select>
                   )}
                   {trackable(a) && local && a.run_id in local && (

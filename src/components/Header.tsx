@@ -2,7 +2,7 @@ import type { Activity } from '../types';
 import { useLocale } from '../hooks/useLocale';
 import { ThemePresetSwitcher } from './ThemePresetSwitcher';
 
-type Page = 'home' | 'tracks' | 'summary' | 'shoes';
+type Page = 'home' | 'tracks' | 'summary' | 'gear';
 
 interface HeaderProps {
   dark: boolean;
@@ -19,7 +19,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
     { label: t('home'), page: 'home' },
     { label: t('tracks'), page: 'tracks' },
     { label: t('summary'), page: 'summary' },
-    { label: locale === 'zh' ? '跑鞋' : 'Shoes', page: 'shoes' },
+    { label: locale === 'zh' ? '装备' : 'Gear', page: 'gear' },
   ];
 
   return (
